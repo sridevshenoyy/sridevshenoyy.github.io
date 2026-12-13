@@ -380,6 +380,17 @@ button:disabled{cursor:default}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
   .marquee-track{animation:none}
 }
+#swara-films{grid-template-columns:repeat(3,minmax(0,1fr))}
+#swara .card-media{aspect-ratio:16/9}
+#swara video{object-fit:contain}
+#swara .portrait img{object-position:center 32%}
+#swara .viewer-note{margin-top:.4rem}
+.viewer.swara .viewer-roas,.viewer.swara .stats{display:none}
+.viewer.wide .viewer-media{height:auto;aspect-ratio:16/9;width:min(58vw,135dvh)}
+@media(max-width:820px){
+  #swara-films{grid-template-columns:1fr}
+  .viewer.wide .viewer-media{width:100%}
+}
 </style>
 </head>
 <body>
@@ -510,7 +521,7 @@ button:disabled{cursor:default}
           <p class="eyebrow">Selected work</p>
           <h2 class="h2" id="work-title">Explore the <em>work.</em></h2>
         </div>
-        <p class="section-sub">Two AI pipelines, thirteen videos. <span id="work-hint">Hover to preview, click to watch with sound.</span></p>
+        <p class="section-sub">Thirteen campaign videos and three app launch films. <span id="work-hint">Hover to preview, click to watch with sound.</span></p>
       </div>
 
       <section class="pipeline" aria-labelledby="seedance-title">
@@ -523,6 +534,15 @@ button:disabled{cursor:default}
         <h3 class="sr-only" id="omni-title">Nano Banana 2.1 - Omni Flash 1.1 - Eleven Labs</h3>
         <div class="pipe-head reveal" id="omni-head"></div>
         <div class="cards stagger" id="omni" aria-label="Nano Banana to Omni Flash videos"></div>
+      </section>
+      <section class="pipeline" id="swara" aria-labelledby="swara-title">
+        <div class="pipe-head reveal">
+          <div>
+            <span class="pipe-kicker">App launch <span>· 3 films</span></span>
+            <h3 class="pipe-title" id="swara-title">Swara <i>→</i> Carnatic music practice</h3>
+          </div>
+        </div>
+        <div class="cards stagger" id="swara-films"></div>
       </section>
       <noscript><p class="section-sub" style="margin-top:2rem">Turn on JavaScript to browse and play the videos.</p></noscript>
     </div>
@@ -838,6 +858,10 @@ pipelines.forEach((pl, pi) => {
         <dl class="stats">${statsHTML(p)}</dl>
       </div>
       <button type="button" class="card-open" aria-label="Watch project ${p.num}: ${p.genre}, ${pl.label}"></button>`;
+    bindCard(row, card, p);
+  });
+});
+function bindCard(row, card, p) {
     const video = card.querySelector('video'), progress = card.querySelector('.card-progress');
     const entry = {card, video, p};
     video.addEventListener('timeupdate', () => progress.style.setProperty('--p', video.duration ? video.currentTime / video.duration : 0));
@@ -845,7 +869,38 @@ pipelines.forEach((pl, pi) => {
     card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && previewing === entry) stopPreview(); });
     card.querySelector('.card-open').addEventListener('click', () => openViewer(p.index));
     row.append(card);
-  });
+}
+
+const films = [
+  {media:14, genre:'Launch Film', duration:'0:30', format:'Product launch',
+   note:'From finding your Sa to keeping time with Adi tala, this introduction to Swara was storyboarded in Apple’s Freeform and animated in HyperFrames.'},
+  {media:15, genre:'Pass the Phone', duration:'1:00', format:'Social film', portrait:true,
+   note:'Two cousins share one phone and compete to hit the right notes. I made this vertical film in Google Flow using Omni Flash and Nano Banana 3.'},
+  {media:16, genre:'Take Your Lesson Home', duration:'1:00', format:'Feature demo',
+   note:'Follow a practice session from the first note to the final recording, with live pitch feedback along the way. I storyboarded the film in Apple’s Freeform and animated it in HyperFrames.'}
+];
+const gallery = projects.concat(films);
+films.forEach((p,k) => {
+  p.index = N + k;
+  const card = document.createElement('article');
+  card.className = p.portrait ? 'card portrait' : 'card';
+  card.style.setProperty('--i', k + 1);
+  card.innerHTML = `
+    <div class="card-media">
+      <img src="${posterSrc(p)}" alt="" loading="lazy" decoding="async">
+      <video muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
+      <span class="card-badge">${p.duration}</span>
+      <span class="card-play" aria-hidden="true">${playIcon}</span>
+      <span class="card-progress" aria-hidden="true"></span>
+    </div>
+    <div class="card-body">
+      <div class="card-top"><span>Swara ${pad(k+1)}</span><span>${p.format}</span></div>
+      <h4>${p.genre}</h4>
+      <p class="viewer-note">${p.note}</p>
+    </div>
+    <button type="button" class="card-open" aria-label="Watch Swara · ${p.genre}"></button>`;
+  bindCard($('#swara-films'), card, p);
+
 });
 if (!finePointer.matches) {
   $('#work-hint').textContent = 'Tap any video to watch it with sound.';
@@ -856,12 +911,24 @@ if (!finePointer.matches) {
 let current = 0;
 const viewerError = $('#viewer-error');
 function fillViewer(i) {
-  current = (i + N) % N;
-  const p = projects[current];
+  current = (i + gallery.length) % gallery.length;
+  const p = gallery[current];
+  const film = current >= N;
+  viewer.classList.toggle('swara', film);
+  viewer.classList.toggle('wide', film && !p.portrait);
+  $('.viewer-note b').textContent = film ? 'Production' : 'Performance';
   viewerVideo.pause();
   viewerError.hidden = true;
   viewerVideo.poster = posterSrc(p);
   viewerVideo.src = videoSrc(p);
+  if (film) {
+    viewerVideo.setAttribute('aria-label', 'Swara · ' + p.genre);
+    $('#viewer-count').textContent = 'Swara ' + pad(current-N+1) + ' / 03';
+    $('#viewer-pipe').textContent = p.format + ' · ' + p.duration;
+    $('#viewer-title').textContent = p.genre;
+    $('#viewer-note').textContent = p.note;
+    return;
+  }
   viewerVideo.setAttribute('aria-label', `${p.pipe.label}, project ${p.num}: ${p.genre}`);
   $('#viewer-count').textContent = `Project ${p.num} / ${N}`;
   $('#viewer-pipe').innerHTML = p.pipe.steps.join(' <span aria-hidden="true">→</span> ');
